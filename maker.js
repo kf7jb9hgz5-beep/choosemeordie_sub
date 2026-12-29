@@ -111,7 +111,7 @@
     const P = Object.fromEntries(names.map(k => [k, { ...S.people[k], key: k, show: S.people[k].show.trim() || k }])), opt = { people: P, time: S.time, gray: S.gray, round: S.round };
     code = any ? LogDesign.render(S.kind, shown, opt) : '';
     paper.innerHTML = any ? '<style>[data-i]{cursor:pointer;-webkit-tap-highlight-color:transparent}[data-i]:focus-visible{outline:1px solid #0b0b0c;outline-offset:3px}[data-i].now{outline:1px dashed #0b0b0c;outline-offset:5px}@media(hover:hover){[data-i]:hover{opacity:.62}}</style>' + LogDesign.render(S.kind, shown, { ...opt, edit: true }) : '';
-$('#out').value = code; $('#copy').disabled = !any; $('#empty').hidden = any; $('#stage').hidden = !any;
+$('#out').value = code; $('#copy').disabled = $('#shoot').disabled = !any; $('#empty').hidden = any; $('#stage').hidden = !any;
     const kb = code.length / 1024; $('#size').textContent = any ? `말풍선 ${shown.filter(i => i.type === 'msg').length}개, ${kb < 1000 ? Math.ceil(kb) + 'KB' : (kb / 1024).toFixed(1) + 'MB'}` : '';
     $('#paper').style.maxWidth = S.wide + 'px';
     save();
@@ -148,6 +148,28 @@ $('#out').value = code; $('#copy').disabled = !any; $('#empty').hidden = any; $(
     try { await navigator.clipboard.writeText(code); ok = true; } catch { const t = $('#out'), d = t.closest('details'), was = d.open; d.open = true; t.focus({ preventScroll: true }); t.select(); try { ok = document.execCommand('copy'); } catch {} if (ok) d.open = was; }
     say(ok ? '복사했어요. 티스토리 글쓰기의 HTML 블럭에 붙여넣으세요.' : '복사가 막혀 있어요. 아래 코드 보기에서 직접 복사해 주세요.');
   };
+
+  // 사진으로 저장: 컴퓨터는 바로 내려받고, 손가락으로 쓰는 기기는 먼저 보여 준 다음 공유 창으로 사진첩에 넣는다
+  let shots = [], links = [];
+  const fail = n => n ? `주소로 넣은 사진 ${n}장은 그 사이트가 막아 둬서 빠졌어요. 파일 고르기로 넣으면 같이 나와요.` : '';
+  const down = () => shots.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = links[i]; a.download = f.name; document.body.append(a); a.click(); a.remove(); }, i * 350));
+  $('#shoot').onclick = async () => {
+    const b = $('#shoot'), touch = matchMedia('(hover:none),(pointer:coarse)').matches, wide = $('.wide').offsetParent ? S.wide : Math.round($('#paper').getBoundingClientRect().width); if (b.dataset.busy) return;
+    b.dataset.busy = 1; b.textContent = '만드는 중'; say('');
+    try {
+      const small = wide < 430, r = await LogImage.render(code, { width: wide, scale: small ? 3 : 2, pad: small ? 28 : 40 }), n = r.blobs.length;
+      links.forEach(u => URL.revokeObjectURL(u)); shots = r.blobs.map((x, i) => new File([x], `chat-log${n > 1 ? '-' + (i + 1) : ''}.png`, { type: 'image/png' })); links = shots.map(f => URL.createObjectURL(f));
+      const many = n > 1 ? `길어서 ${n}장으로 나눴어요. ` : '';
+      if (touch) { $('#shotNote').textContent = many + (fail(r.lost) || '저장이 안 되면 사진을 길게 눌러 저장하세요.'); $('#shotList').innerHTML = links.map((u, i) => `<img src="${u}" alt="저장할 사진 ${i + 1}">`).join(''); $('#shot').showModal(); $('#shotList').scrollTop = 0; }
+      else { down(); say(many + (fail(r.lost) || '사진을 내려받았어요.')); }
+    } catch (e) { console.error(e); say('사진을 만들지 못했어요. 발췌하기로 줄인 다음 다시 해보세요.'); }
+    delete b.dataset.busy; b.textContent = '사진 저장';
+  };
+  $('#shotOk').onclick = async () => {
+    if (!navigator.canShare?.({ files: shots })) return down();
+    try { await navigator.share({ files: shots }); } catch (e) { if (e.name !== 'AbortError') down(); }
+  };
+  $('#shotNo').onclick = () => $('#shot').close();
 
   // 이름 추가: 적어 둔 이름은 뒤에 띄어 쓰기만 있어도 알아본다
   $('#nameForm').onsubmit = e => { e.preventDefault(); const n = $('#newName').value.trim(); if (!n) return; S.skip = S.skip.filter(x => x !== n); if (!S.names.includes(n)) S.names.push(n); $('#newName').value = ''; all(); say(names.includes(n) ? '' : `로그에서 ${n} 뒤에 붙은 대사를 찾지 못했어요. 이름을 로그에 적힌 그대로 적었는지 봐주세요.`); };
