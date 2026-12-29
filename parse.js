@@ -1,9 +1,9 @@
 // 붙여넣은 로그에서 이름을 알아보고, 그 이름 뒤에 붙은 대사만 말풍선으로 만든다. 나머지 줄은 버린다.
 //   [이름 | 23:24] 다음 줄에 내용      이름: 내용 / 이름 | 내용 / 이름 23:41: 내용
 //   [06:22 수정] 내용 → 바로 앞사람의 말풍선, '수정'은 말풍선 아래 작은 글씨
-//   # 글자 또는 날짜만 있는 줄 → 구분, [사진] → 사진 자리
+//   # 글자 또는 날짜만 있는 줄 → 날짜, --- → 위 말풍선에 rule(구분선), [사진] → 사진 자리
 // 카카오톡 내보내기와 디스코드 복사도 읽는다. names에 적은 이름은 '이름 내용'처럼 띄어 쓰기만 해도 알아본다.
-// 결과: [{ type:'day', date, text } | { type:'msg', who, time, text, cap, photo, url }], 버린 줄 수는 .dropped
+// 결과: [{ type:'day', date, text } | { type:'msg', who, time, text, cap, photo, url, rule, ruleText }], 버린 줄 수는 .dropped
 const NOBODY = '이름 없음';
 const parseLog = (() => {
   const T = '(?:(오전|오후|AM|PM)\\s*)?(\\d{1,2}):(\\d{2})(?::\\d{2})?\\s*(AM|PM)?';
@@ -73,7 +73,8 @@ const parseLog = (() => {
       if ((m = /^#+\s*(.*)$/.exec(s))) { const t = clean(m[1]), d = R.day.exec(t); if (R.section.test(t)) { off = R.call.test(t); last = null; return drop(); } return day(i, d ? [+d[1], +d[2], +d[3]] : null, t); }
       if ((m = R.day.exec(s))) { today = [+m[1], +m[2], +m[3]].join(); return day(i, [+m[1], +m[2], +m[3]], s.replace(/^[-─—=\s[]+|[-─—=\s\]]+$/g, '')); }
       if ((m = R.shortDay.exec(s))) return day(i, [0, +m[1], +m[2], m[3] ? '일월화수목금토'.indexOf(m[3]) : null], s.replace(/^[-─—=\s[]+|[-─—=\s\]]+$/g, ''));
-      if (/^[-─—=*]{3,}$/.test(s)) { last = null; open = false; return; }
+      // --- 또는 --- 며칠 뒤 ---: 바로 위 말풍선 아래의 구분선
+      if ((m = /^[-─—=*]{3,}(?:\s*(.*?[^-─—=*\s])\s*[-─—=*]{3,})?$/.exec(s))) { const q = [...out].reverse().find(x => x.type === 'msg'); if (q) { q.rule = 'short'; q.ruleText = m[1] || q.ruleText || ''; } last = null; open = false; return; }
 
       if (kind !== 'free') {
         const turn = d => { if (today !== d.join()) { today = d.join(); day(i, d, ''); } };
@@ -112,6 +113,7 @@ const parseLog = (() => {
       if (heads && !last.photo) return more(i, s);
       last = mark({ ...last, text: unquote(s), cap: '', line: i, end: i }); out.push(last);
     });
+    const end = out[out.length - 1]; if (end?.rule && !end.ruleText) delete end.rule; // 로그 끝의 ---는 장식이라 뺀다
     return out;
   };
 })();

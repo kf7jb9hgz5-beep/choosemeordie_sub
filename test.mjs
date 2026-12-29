@@ -15,4 +15,6 @@ assert.deepEqual(brief('A: 하나\nB: 둘\nA: 셋', { skip: ['B'] }), ['A 하나
 assert.deepEqual(brief('[노아] [오후 11:41] 아직: 안 자?\n둘째\n[B] [오전 12:03] 사진'), ['노아 23:41 아직: 안 자?\n둘째', 'B 00:03 사진']);
 assert.deepEqual(brief('Noah — 오늘 오후 11:41\n안녕\n둘째'), ['Noah 23:41 안녕', 'Noah 23:41 둘째']);
 assert.deepEqual(brief('[노아]\n안녕\n[B] 응\n노아: 해'), ['노아 안녕', 'B 응', '노아 해']);
+// 구분선
+assert.deepEqual(parse('---\nA: 하나\n\n---\n\nB: 둘\n--- 며칠 뒤 ---\nA: 셋\n***').map(x => [x.text, x.rule, x.ruleText]), [['하나', 'short', ''], ['둘', 'short', '며칠 뒤'], ['셋', undefined, '']]);
 console.log('ok');

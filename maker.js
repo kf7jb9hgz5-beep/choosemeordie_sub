@@ -9,6 +9,14 @@
     ['comic', '만화', '<path d="M12 23.500C6 22 3 19 3 15.500 3 10.500 9 6.500 17 6.500s14 4 14 9-6 9-14 9c0 2-1.500 4-5 5 1-2 1.200-4 0-6z"/>'],
     ['window', '옛날 창', '<path d="M4 7h26v20H4zM4 12h26M22 12v15"/><circle cx="27" cy="9.500" r=".9"/><circle cx="24" cy="9.500" r=".9"/>'],
     ['voice', '음성', '<circle cx="8" cy="17" r="5.500"/><path d="M17 15v4M20 12v10M23 9v16M26 13v8M29 15.500v3"/>']];
+  const RULES = [
+    ['', '없음', '<path d="M11 11l12 12M23 11L11 23" stroke="#a3a5ad"/>'],
+    ['line', '긴 선', '<path d="M3 17h28"/>'],
+    ['short', '짧은 선', '<path d="M11 17h12"/>'],
+    ['dash', '점선', '<path d="M3 17h28" stroke-dasharray="3 2.500"/>'],
+    ['ring', '고리', '<path d="M2 17h6M26 17h6"/><ellipse cx="17" cy="17" rx="9" ry="6"/><ellipse cx="17" cy="17" rx="5.500" ry="3.200"/>'],
+    ['tone', '망점', '<path stroke="#8b8d94" stroke-linecap="round" stroke-width="1.500" d="M6 17h.01M28 17h.01M10 14h.01M10 20h.01M24 14h.01M24 20h.01"/><path stroke="#8b8d94" stroke-linecap="round" stroke-width="2.700" d="M12 17h.01M22 17h.01M14.500 14h.01M14.500 20h.01M19.500 14h.01M19.500 20h.01"/><path stroke="#8b8d94" stroke-linecap="round" stroke-width="3.500" d="M17 17h.01"/>'],
+    ['vine', '넝쿨', '<path d="M2 21h6c5 0 6.500-3 6.500-5.500 0-3-4-3-4-.4M32 21h-6c-5 0-6.500-3-6.500-5.500 0-3 4-3 4-.4"/><circle cx="17" cy="21" r="1.300"/>']];
   const SAMPLE = `[Mina | 23:41]
 아직 안 자요?
 
@@ -86,7 +94,10 @@
   const paper = $('#paper').attachShadow({ mode: 'open' }); // 이 화면의 CSS가 섞이지 않게 따로 그린다
   function draw() {
     const any = names.length > 0; let n = 0;
-    shown = items.map(m => { const e = S.edits[m.key] || {}, src = m.photo ? S.photos[n++] || m.url : ''; return { ...m, ...e, src }; }).filter(m => !m.off);
+    shown = items.map(m => { const e = S.edits[m.key] || {}, src = m.photo ? S.photos[n++] || m.url : ''; return { ...m, ...e, src }; });
+    // 뺀 말풍선에 달린 구분선은 바로 위 말풍선으로 옮긴다
+    shown.forEach((m, i) => { if (!m.off || !m.rule) return; const q = shown.slice(0, i).reverse().find(x => x.type === 'msg' && !x.off); if (q && !q.rule && S.edits[q.key]?.rule === undefined) Object.assign(q, { rule: m.rule, ruleText: m.ruleText }); });
+    shown = shown.filter(m => !m.off);
     const P = Object.fromEntries(names.map(k => [k, { ...S.people[k], key: k, show: S.people[k].show.trim() || k }])), opt = { people: P, time: S.time, gray: S.gray, round: S.round };
     code = any ? LogDesign.render(S.kind, shown, opt) : '';
     paper.innerHTML = any ? '<style>[data-i]{cursor:pointer;-webkit-tap-highlight-color:transparent}[data-i]:focus-visible{outline:1px solid #0b0b0c;outline-offset:3px}[data-i].now{outline:1px dashed #0b0b0c;outline-offset:5px}@media(hover:hover){[data-i]:hover{opacity:.62}}</style>' + LogDesign.render(S.kind, shown, { ...opt, edit: true }) : '';
@@ -137,7 +148,7 @@ $('#out').value = code; $('#copy').disabled = !any; $('#empty').hidden = any; $(
   const msgs = () => shown.map((m, i) => m.type === 'msg' ? i : -1).filter(i => i >= 0);
   function edit(i) {
     at = i; const m = cur(), L = msgs(), k = L.indexOf(i);
-    $('#bWho').textContent = S.people[m.who].show; $('#bText').value = m.photo ? '' : m.text; $('#bText').hidden = m.photo; $('#bCap').value = m.cap || ''; $('#bDash').checked = !!m.dash; $('#bCut').checked = !!m.cut;
+    $('#bWho').textContent = S.people[m.who].show; $('#bText').value = m.photo ? '' : m.text; $('#bText').hidden = m.photo; $('#bCap').value = m.cap || ''; $('#bDash').checked = !!m.dash; $('#bCut').checked = !!m.cut; rules();
     $('#bPrev').disabled = k <= 0; $('#bNext').disabled = k >= L.length - 1; if (!box.open) box.show(); now();
     const e = paper.querySelector(`[data-i="${i}"]`), q = e.getBoundingClientRect(), h = innerHeight - box.offsetHeight; if (q.bottom > h - 20 || q.top < 70) scrollBy({ top: (q.top + q.bottom) / 2 - h / 2, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   }
@@ -148,6 +159,11 @@ $('#out').value = code; $('#copy').disabled = !any; $('#empty').hidden = any; $(
   $('#bCap').oninput = e => put('cap', e.target.value.trim());
   $('#bDash').onchange = e => put('dash', e.target.checked); $('#bCut').onchange = e => put('cut', e.target.checked);
   $('#bChips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = $('#bCap').value === b.textContent ? '' : b.textContent; $('#bCap').value = v; put('cap', v); };
+  // 말풍선 아래 구분선
+  const rules = () => { const m = cur(); $('#bRule').innerHTML = RULES.map(([k, n, g]) => `<button type="button" role="radio" data-r="${k}" aria-checked="${k === (m.rule || '')}"><i><svg viewBox="0 0 34 34" aria-hidden="true">${g}</svg></i>${n}</button>`).join(''); $('#bRuleText').value = m.ruleText || ''; $('#bRuleMore').hidden = !m.rule; $('#bRuleAll').hidden = !shown.some(x => x !== m && x.rule && x.rule !== m.rule); };
+  $('#bRule').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const k = b.dataset.r; put('rule', k); rules(); $(`[data-r="${k}"]`).focus({ preventScroll: true }); };
+  $('#bRuleText').oninput = e => put('ruleText', e.target.value);
+  $('#bRuleAll').onclick = () => { const k = cur().rule; shown.filter(x => x.rule).forEach(x => { S.edits[x.key] = { ...S.edits[x.key], rule: k }; }); draw(); now(); rules(); };
   $('#bPrev').onclick = () => { const L = msgs(); edit(L[L.indexOf(at) - 1]); }; $('#bNext').onclick = () => { const L = msgs(); edit(L[L.indexOf(at) + 1]); };
   $('#bOff').onclick = () => { put('off', true); shut(); $('#back').hidden = false; };
   const shut = () => { box.close(); now(); }; $('#bDone').onclick = shut;

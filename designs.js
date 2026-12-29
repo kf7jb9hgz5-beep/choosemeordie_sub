@@ -53,8 +53,9 @@ const LogDesign = (() => {
     items.forEach((it, i) => {
       if (it.type === 'day') return out.push({ day: it, next: items.slice(i + 1).find(x => x.type === 'msg')?.time || '' });
       const g = out[out.length - 1], n = items[i + 1];
-      const m = { ...it, stamp: o.time && it.time && !(n && n.type === 'msg' && n.who === it.who && n.time === it.time) ? it.time : '' };
+      const m = { ...it, stamp: o.time && it.time && !(!it.rule && n && n.type === 'msg' && n.who === it.who && n.time === it.time) ? it.time : '' };
       if (g && g.p && g.p.key === it.who) g.list.push(m); else out.push({ p: o.people[it.who], list: [m] });
+      if (it.rule) out.push({ rule: m });
     });
     return out;
   }
@@ -76,12 +77,34 @@ const LogDesign = (() => {
   const after = (m, me, pad = 0) => m.cap ? el(`max-width:290px;box-sizing:border-box;padding:4px ${pad}px 0;margin-${me ? 'left' : 'right'}:auto;font-size:11.5px;line-height:1.5;color:#9a9ca3;text-wrap:balance;text-align:${me ? 'right' : 'left'};`, text(m.cap)) : '';
   const at = m => m.i === undefined ? '' : `data-i="${m.i}" role="button" tabindex="0"`;
 
+  // ── 구분선: 말풍선 아래에 놓는다(m.rule 모양, m.ruleText 글자)
+  const RULE = (() => {
+    const art = (w, h, inner) => [w, h, uri(svg(w, h, inner, `fill='none' stroke='${INK}'`))];
+    const half = "M1 17H56C71 17 80 13 80 7 80 3.500 77.500 1.500 75 1.500 72.500 1.500 70.800 3.200 70.800 5.300 70.800 7.200 72.200 8.500 74 8.500";
+    const tone = {}; for (let y = 0; y < 7; y++) for (let x = 0; x < 45; x++) { if ((x + y) % 2) continue; const q = 1 - Math.hypot((x - 22) / 22.5, (y - 3) / 3.7); if (q > 0) { const k = Math.min(5, Math.ceil(q * 6.5)); (tone[k] = tone[k] || []).push(`M${4 + x * 4} ${4 + y * 4}h.01`); } }
+    return {
+      ring: art(196, 26, `<path d='M6 13H70M126 13H190'/><ellipse cx='98' cy='13' rx='20' ry='12'/><ellipse cx='98' cy='13' rx='15' ry='8.500'/><g fill='${INK}' stroke='none'><circle cx='98' cy='13' r='2'/><circle cx='4' cy='13' r='2'/><circle cx='192' cy='13' r='2'/></g>`),
+      tone: art(184, 32, `<g stroke='#b9bbc2' stroke-linecap='round'>${Object.entries(tone).map(([k, d]) => `<path stroke-width='${(.5 + k * .72).toFixed(1)}' d='${d.join('')}'/>`).join('')}</g>`),
+      vine: art(184, 22, `<path stroke-width='1.100' d='${half}'/><path stroke-width='1.100' transform='translate(184 0) scale(-1 1)' d='${half}'/><circle cx='92' cy='17' r='3.600'/><g fill='${INK}' stroke='none'><circle cx='73.800' cy='6.500' r='1.700'/><circle cx='110.200' cy='6.500' r='1.700'/></g>`)
+    };
+  })();
+  function rule(m, top, bottom) {
+    const s = (m.ruleText || '').trim(), a = RULE[m.rule], word = s && (canScript(s) ? script(s, 34) : el('font-size:12.5px;line-height:1.5;', text(s), 'span'));
+    const bar = (w, st = 'solid') => el(`display:block;flex:${w ? `none;width:${w}px` : '1'};height:0;border-top:1px ${st} ${INK};font-size:0;`, blank, 'span');
+    const st = m.rule === 'dash' ? 'dashed' : 'solid';
+    const inner = a ? el(pic(a[0], a[1], a[2], 'max-width:100%;margin:0 auto;'), blank, 'span') + (s ? el('padding-top:9px;', word) : '')
+      : m.rule === 'short' ? el('display:flex;justify-content:center;', bar(96)) + (s ? el('padding-top:11px;', word) : '')
+      : el('display:flex;align-items:center;gap:16px;', bar(0, st) + (s ? el('max-width:70%;', word, 'span') + bar(0, st) : ''));
+    return el(`padding:${top}px 0 ${bottom}px;text-align:center;`, inner, 'div', at(m));
+  }
+
   const D = {};
 
   // ── 고리 말풍선 (시안 3)
   D.ring = (G, o) => {
     const halo = [[1, 88, 100], [1.6, 62, 78], [2.15, 30, 48]].map(([r, a, b]) => [`radial-gradient(closest-side,transparent ${a}%,#fff ${b}%)`, ['50% 50%', 'calc(50% + 2.5px) calc(50% + 2.5px)'].map(p => `radial-gradient(circle,${DOT} ${r}px,transparent ${r + .4}px) ${p}/5px 5px`).join()].join()).join();
     return G.map((g, gi) => {
+      if (g.rule) return rule(g.rule, 20, 34);
       if (g.day) { const w = weekday(g.day.date) || g.day.text; return el(`text-align:center;padding:${gi ? 30 : 0}px 0 22px;`, canScript(w) ? script(w, 54) : line(w, '14px 0 6px')); }
       return el('margin:0 0 14px;', tag(g, o, 'padding-left:14px;') + g.list.map((m, i) => {
         const time = m.stamp ? el(small + 'flex:none;', m.stamp, 'span') : '';
@@ -99,6 +122,7 @@ const LogDesign = (() => {
     const L = o.list.filter(p => !p.me), R = o.list.filter(p => p.me);
     const head = el('display:flex;justify-content:space-between;gap:20px;padding:0 4px 10px;', el('', L.map(p => script(p.show, 38)).join(' ')) + el('text-align:right;', R.map(p => script(p.show, 38)).join(' ')));
     return head + G.map(g => {
+      if (g.rule) return rule(g.rule, 6, 32);
       if (g.day) return line(number(g), '12px 0 24px');
       const t = m => m.stamp ? el(`font:400 9.5px/0 ${MONO};letter-spacing:0;margin-left:5px;color:${INK};vertical-align:1.35em;white-space:nowrap;`, m.stamp, 'span') : '';
       return el('margin:0 0 26px;', tag(g, o) + g.list.map((m, i) => m.photo
@@ -112,8 +136,9 @@ const LogDesign = (() => {
     const other = o.list.filter(p => !p.me), curl = me => uri(svg(36, 27, `<g transform='${me ? 'translate(35 1) scale(-1 1)' : 'translate(1 1)'}'><path fill='none' stroke='${INK}' stroke-width='1.150' d='M33 0C31 12 24 20 14 20 7 20 3 16 3 11.500 3 7.500 6 5 9 5c2.800 0 4.700 2 4.700 4.300'/><circle fill='${INK}' cx='13' cy='10.500' r='1.900'/></g>`));
     const C = [curl(false), curl(true)];
     const head = el(`display:flex;justify-content:center;align-items:center;gap:22px;padding:0 0 16px;border-bottom:1px solid ${INK};`, other.slice(0, 4).map(p => oval(p, 40, 56, 4)).join('') + (other.length < 3 ? other.map(p => script(p.show, 36)).join('') : ''));
-    const lastMe = [...G].reverse().find(g => g.p)?.p.me;
+    const lastMe = G[G.length - 1]?.p?.me;
     return el('max-width:400px;margin:0 auto;', head + el('padding:22px 0 12px;', G.map(g => {
+      if (g.rule) return rule(g.rule, 0, 34);
       if (g.day) return line(label(g, o), '4px 0 18px');
       const me = g.p.me, L = g.list, n = L.length;
       return el(`position:relative;margin:0 0 ${L[n - 1].cap ? 26 : 38}px;`, tag(g, o, 'padding-left:14px;') + L.map((m, i) => {
@@ -131,6 +156,7 @@ const LogDesign = (() => {
     const tail = me => uri(svg(38, 34, `${me ? `<defs><pattern id='d' width='6' height='6' patternUnits='userSpaceOnUse'><path d='M0 0h6v6H0z' fill='#fff'/><g fill='#d5d6db'><circle cx='1.500' cy='1.500' r='1.650'/><circle cx='4.500' cy='4.500' r='1.650'/></g></pattern></defs>` : ''}<path fill='${me ? 'url(#d)' : '#fff'}' stroke='${INK}' stroke-width='1.100' d='${me ? 'M31 1C28 14 30 24 37 33 22 30 11 19 7 1' : 'M7 1C10 14 8 24 1 33 16 30 27 19 31 1'}'/>`));
     const T = [tail(false), tail(true)];
     return G.map(g => {
+      if (g.rule) return rule(g.rule, 2, 38);
       if (g.day) return line(label(g, o), '8px 0 20px');
       const me = g.p.me, n = g.list.length;
       return el('margin:0 0 8px;', tag(g, o, 'padding-left:14px;') + g.list.map((m, i) => {
@@ -150,7 +176,7 @@ const LogDesign = (() => {
     const face = p => el('padding:4px 0;', el('width:82px;margin:0 auto;', oval(p, 72, 102, 5, `margin:5px;box-shadow:0 0 0 4px #fff,0 0 0 5px ${INK};`)) + el('padding:7px 5px 0;', script(p.show, 28)));
     const last = o.time ? [...G].reverse().find(g => g.p)?.list.slice(-1)[0].time : '';
     const col = 'flex:none;box-sizing:border-box;width:102px;';
-    const sheet = G.map((g, i) => g.day ? el(`font:400 10.5px/1.5 ${MONO};letter-spacing:0;padding:${i ? 12 : 2}px 0 14px;${i ? `border-top:1px dotted ${INK};` : ''}`, esc(number(g)) || blank)
+    const sheet = G.map((g, i) => g.rule ? rule(g.rule, 8, 22) : g.day ? el(`font:400 10.5px/1.5 ${MONO};letter-spacing:0;padding:${i ? 12 : 2}px 0 14px;${i ? `border-top:1px dotted ${INK};` : ''}`, esc(number(g)) || blank)
       : el('margin:0 0 14px;', el(small + 'font-size:10.5px;white-space:normal;', esc(g.p.show) + ' says' + (o.time && g.list[0].time ? ', ' + g.list[0].time : '')) + g.list.map(m => el(`padding-left:14px;font-size:14px;line-height:1.6;${g.p.me ? 'font-weight:600;' : ''}${fade(m)}`, m.photo ? el('width:150px;max-width:100%;margin:6px 0;', photo(m, '')) : m.dash ? el(`border-bottom:${EDGE(m)};`, text(m.text), 'span') : text(m.text), 'div', at(m)) + (m.cap ? el('padding:0 0 6px;margin-top:-3px;', after(m, false, 14)) : '')).join(''))).join('');
     return el(`border:${B};background:#fff;`,
       el(`display:flex;align-items:center;gap:7px;padding:8px 11px;border-bottom:${B};font-size:12.5px;font-weight:500;`, el('flex:1;', esc(other.map(p => p.show).join(', ')) + ', Conversation', 'span') + btn() + btn() + btn(1))
@@ -170,6 +196,7 @@ const LogDesign = (() => {
       return el(`display:block;flex:0 1 ${w}px;min-width:0;height:30px;font-size:0;background:${uri(svg(w, 30, `<path stroke='${me ? '#a6a8b0' : INK}' stroke-width='1.500' stroke-linecap='round' d='${d}'/>`))} ${me ? 'right' : 'left'} center/contain no-repeat;`, blank, 'span');
     };
     return G.map(g => {
+      if (g.rule) return rule(g.rule, 6, 32);
       if (g.day) return line(label(g, o), '6px 0 18px');
       const me = g.p.me;
       return el('margin:0 0 26px;', el(`text-align:${me ? 'right' : 'left'};padding:0 12px 4px;`, script(g.p.show, 32)) + g.list.map((m, i) => {

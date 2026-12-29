@@ -26,7 +26,7 @@
 노아: 아직 안 자?
 
 노아 23:24: 아직 안 자?</pre>
-        <p>[노아 | 23:24 | 수정됨]처럼 쓰면 수정됨이 말풍선 아래 옅은 글씨로 들어가요. [사진]은 사진 자리, #으로 시작한 줄은 날짜가 돼요.</p></details>
+        <p>[노아 | 23:24 | 수정됨]처럼 쓰면 수정됨이 말풍선 아래 옅은 글씨로 들어가요. [사진]은 사진 자리, #으로 시작한 줄은 날짜가 돼요. 말풍선 사이에 ---만 쓰면 구분선이, --- 며칠 뒤 ---처럼 쓰면 글자가 든 구분선이 들어가요.</p></details>
     </div>
     <div class="sec" id="peopleSec"><h2>인물</h2><div id="people"></div>
       <form id="nameForm"><input type="text" id="newName" placeholder="이름을 못 찾으면 직접 적기" aria-label="이름 추가" autocomplete="off"><button>추가</button></form></div>
@@ -40,7 +40,7 @@
     <div id="kinds" role="radiogroup" aria-label="디자인"></div>
     <div class="bar"><div class="wide" role="group" aria-label="미리보기 너비"><button type="button" data-w="484" aria-pressed="true">PC</button><button type="button" data-w="358" aria-pressed="false">휴대폰</button></div><small id="size"></small><button id="copy" type="button">코드 복사</button></div>
     <p id="said" role="status"></p>
-    <p class="note tip">말풍선을 누르면 아래 글씨를 넣거나 고칠 수 있어요. <button type="button" id="back" hidden>뺀 말풍선 되살리기</button></p>
+    <p class="note tip">말풍선을 누르면 옅은 글씨나 구분선을 넣고 고칠 수 있어요. <button type="button" id="back" hidden>뺀 말풍선 되살리기</button></p>
     <div id="stage"><div id="paper"></div></div>
     <p id="empty" hidden>로그를 붙여넣으면 여기에 보여요.</p>
     <details class="how code"><summary>코드 보기</summary><textarea id="out" readonly spellcheck="false" aria-label="HTML 코드"></textarea></details>
@@ -54,7 +54,10 @@
   <div class="in"><textarea id="bText" aria-label="대사" spellcheck="false"></textarea>
     <input type="text" id="bCap" placeholder="말풍선 아래 옅은 글씨" aria-label="말풍선 아래 옅은 글씨" autocomplete="off">
     <div class="row" id="bChips"><button type="button">수정됨</button><button type="button">수정 후 재전송</button><button type="button">삭제됨</button><button type="button">미전송</button><button type="button">읽음</button></div>
-    <div class="opts"><label><input type="checkbox" id="bDash"><span>점선으로</span></label><label><input type="checkbox" id="bCut"><span>줄 긋기</span></label><button type="button" id="bOff">이 말풍선 빼기</button></div></div>
+    <div class="opts"><label><input type="checkbox" id="bDash"><span>점선으로</span></label><label><input type="checkbox" id="bCut"><span>줄 긋기</span></label><button type="button" id="bOff">이 말풍선 빼기</button></div>
+    <p id="bRuleName">아래에 구분선</p>
+    <div id="bRule" role="radiogroup" aria-labelledby="bRuleName"></div>
+    <div id="bRuleMore"><input type="text" id="bRuleText" placeholder="구분선에 넣을 글자 (비워도 돼요)" aria-label="구분선에 넣을 글자" autocomplete="off"><button type="button" id="bRuleAll">모두 이 모양으로</button></div></div>
 </dialog>
 <dialog id="picker" aria-labelledby="pickTitle">
   <div class="top"><b id="pickTitle">시작할 말을 누르세요</b><button type="button" id="pickNo">취소</button><button type="button" id="pickOk" disabled>이 부분만 쓰기</button></div>
