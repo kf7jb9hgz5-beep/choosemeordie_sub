@@ -8,7 +8,13 @@
     ['vine', '넝쿨', '<rect x="3" y="7" width="28" height="12" rx="6"/><path d="M14 19c-.6 4-3 6-5.500 6C6 25 5 23.500 5 22s1-2 2-2 1.500.7 1.500 1.400"/>'],
     ['comic', '만화', '<path d="M12 23.500C6 22 3 19 3 15.500 3 10.500 9 6.500 17 6.500s14 4 14 9-6 9-14 9c0 2-1.500 4-5 5 1-2 1.200-4 0-6z"/>'],
     ['window', '옛날 창', '<path d="M4 7h26v20H4zM4 12h26M22 12v15"/><circle cx="27" cy="9.500" r=".9"/><circle cx="24" cy="9.500" r=".9"/>'],
-    ['voice', '음성', '<circle cx="8" cy="17" r="5.500"/><path d="M17 15v4M20 12v10M23 9v16M26 13v8M29 15.500v3"/>']];
+    ['voice', '음성', '<circle cx="8" cy="17" r="5.500"/><path d="M17 15v4M20 12v10M23 9v16M26 13v8M29 15.500v3"/>'],
+    ['mobile', '모빌', '<path d="M9 2v5M9 13v3M9 22v10M25 2v9M25 17v15"/><rect x="3" y="7" width="14" height="6" rx="3"/><rect x="3" y="16" width="17" height="6" rx="3"/><rect x="15" y="11" width="16" height="6" rx="3" fill="#fff"/>'],
+    ['necklace', '목걸이', '<rect x="3" y="5" width="13" height="7" rx="3.500"/><rect x="18" y="22" width="13" height="7" rx="3.500"/><g fill="#0b0b0c" stroke="none"><circle cx="9" cy="14.500" r=".8"/><circle cx="11" cy="16.200" r=".9"/><circle cx="13.700" cy="16.900" r="1"/><circle cx="20.300" cy="17.100" r="1"/><circle cx="23" cy="17.800" r=".9"/><circle cx="25" cy="19.500" r=".8"/></g><circle cx="17" cy="17" r="1.900"/>'],
+    ['inbox', '문자함', '<rect x="8" y="2.500" width="18" height="29" rx="4"/><path d="M8 8h18M8 27h18"/><rect x="11" y="11" width="8" height="5" rx="2.500"/><rect x="15" y="19" width="8" height="5" rx="2.500"/>'],
+    ['lunar', '달', '<path d="M17 2v5M17 14v6M17 27v5"/><circle cx="17" cy="10.500" r="3.500"/><circle cx="17" cy="23.500" r="3.500"/><path d="M17 20a3.500 3.500 0 0 1 0 7z" fill="#a9abb3"/><rect x="2.500" y="7.500" width="8.500" height="6" rx="3"/><rect x="23" y="20.500" width="8.500" height="6" rx="3"/>'],
+    ['label', '꼬리표', '<path d="M12 11h18v12H12a6 6 0 0 1 0-12zM25 11v12"/><circle cx="12" cy="17" r="1.800"/><path d="M11 17c-3 2-8 1.500-8-1.500S8 12.500 11 17"/>'],
+    ['bubble', '거품', '<circle cx="12" cy="10" r="6"/><circle cx="12" cy="24" r="8"/><circle cx="25" cy="17" r="5.200"/><circle cx="20.500" cy="6" r="1.500"/>']];
   const RULES = [
     ['', '없음', '<path d="M11 11l12 12M23 11L11 23" stroke="#a3a5ad"/>'],
     ['line', '긴 선', '<path d="M3 17h28"/>'],
@@ -92,7 +98,7 @@
   }
   function kinds() {
     $('#kinds').innerHTML = KINDS.map(([k, n, g]) => `<button type="button" role="radio" data-k="${k}" aria-checked="${k === S.kind}"><i><svg viewBox="0 0 34 34" aria-hidden="true">${g}</svg></i>${n}</button>`).join('');
-    $('#roundWrap').hidden = !['ring', 'comic'].includes(S.kind);
+    $('#roundWrap').hidden = !['ring', 'comic', 'necklace', 'bubble'].includes(S.kind);
   }
 
   const paper = $('#paper').attachShadow({ mode: 'open' }); // 이 화면의 CSS가 섞이지 않게 따로 그린다
