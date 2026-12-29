@@ -16,7 +16,11 @@
     ['dash', '점선', '<path d="M3 17h28" stroke-dasharray="3 2.500"/>'],
     ['ring', '고리', '<path d="M2 17h6M26 17h6"/><ellipse cx="17" cy="17" rx="9" ry="6"/><ellipse cx="17" cy="17" rx="5.500" ry="3.200"/>'],
     ['tone', '망점', '<path stroke="#8b8d94" stroke-linecap="round" stroke-width="1.500" d="M6 17h.01M28 17h.01M10 14h.01M10 20h.01M24 14h.01M24 20h.01"/><path stroke="#8b8d94" stroke-linecap="round" stroke-width="2.700" d="M12 17h.01M22 17h.01M14.500 14h.01M14.500 20h.01M19.500 14h.01M19.500 20h.01"/><path stroke="#8b8d94" stroke-linecap="round" stroke-width="3.500" d="M17 17h.01"/>'],
-    ['vine', '넝쿨', '<path d="M2 21h6c5 0 6.500-3 6.500-5.500 0-3-4-3-4-.4M32 21h-6c-5 0-6.500-3-6.500-5.500 0-3 4-3 4-.4"/><circle cx="17" cy="21" r="1.300"/>']];
+    ['vine', '넝쿨', '<path d="M2 21h6c5 0 6.500-3 6.500-5.500 0-3-4-3-4-.4M32 21h-6c-5 0-6.500-3-6.500-5.500 0-3 4-3 4-.4"/><circle cx="17" cy="21" r="1.300"/>'],
+    ['moon', '달', '<circle cx="6.500" cy="17" r="3.800"/><path d="M6.500 13.200a3.800 3.800 0 0 1 0 7.600z" fill="#a9abb3"/><circle cx="17" cy="17" r="5"/><circle cx="17" cy="17" r="2.800" fill="#a9abb3" stroke="none"/><circle cx="27.500" cy="17" r="3.800"/><path d="M27.500 13.200a3.800 3.800 0 0 0 0 7.600z" fill="#a9abb3"/>'],
+    ['amp', '필기체', '<path d="M2 17h6M27 17h5M22 10.500c-3-2-10 .5-10.500 6-.4 5 5 8 9 5.600 4-2.400 3.500-8-.5-8.600-3.500-.5-5.500 2.500-4 4.600 1.200 1.600 3.500.8 3.300-.8"/>'],
+    ['drop', '세로', '<path d="M17 4v14"/><ellipse cx="17" cy="24" rx="4" ry="6"/><circle cx="17" cy="24" r="1" fill="#0b0b0c" stroke="none"/>'],
+    ['bead', '구슬', '<circle cx="17" cy="21" r="3.600"/><g fill="#0b0b0c" stroke="none"><circle cx="17" cy="21" r="1"/><circle cx="11" cy="19.500" r="1.100"/><circle cx="23" cy="19.500" r="1.100"/><circle cx="7.200" cy="17.500" r=".9"/><circle cx="26.800" cy="17.500" r=".9"/><circle cx="4" cy="15" r=".7"/><circle cx="30" cy="15" r=".7"/></g>']];
   const SAMPLE = `[Mina | 23:41]
 아직 안 자요?
 
