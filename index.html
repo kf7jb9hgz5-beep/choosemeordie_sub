@@ -39,6 +39,10 @@ MMS
       <label><input type="checkbox" id="optTime" checked><span>시각 보이기</span></label>
       <label><input type="checkbox" id="optGray"><span>사진 흑백</span></label>
       <label id="roundWrap"><input type="checkbox" id="optRound" checked><span>사진 둥글게</span></label></div></div>
+    <div class="sec"><h2>글자</h2><div class="type">
+      <div><span id="tSize">크기</span><div class="side" role="group" aria-labelledby="tSize"><button type="button" id="sizeDown" aria-label="작게">−</button><output id="sizeNow" aria-live="polite">100%</output><button type="button" id="sizeUp" aria-label="크게">+</button></div></div>
+      <div><span id="tAlign">정렬</span><div class="side" role="group" aria-labelledby="tAlign" data-set="align"><button type="button" data-v="both">양쪽</button><button type="button" data-v="left">왼쪽</button><button type="button" data-v="center">가운데</button></div></div>
+      <div><span id="tUnit">줄바꿈</span><div class="side" role="group" aria-labelledby="tUnit" data-set="unit"><button type="button" data-v="char">글자</button><button type="button" data-v="word">단어</button></div></div></div></div>
   </section>
   <section class="view">
     <div id="kinds" role="radiogroup" aria-label="디자인"></div>

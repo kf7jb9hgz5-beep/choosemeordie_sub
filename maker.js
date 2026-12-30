@@ -51,7 +51,7 @@
 [Karl | 00:03]
 올라갈게요. 외투 두 벌 들고`;
   const OLD = /^# 2019\. 11\. 3\nMina 23:41: 아직 안 자요\?|^창문을 닫고도 한참을 서 있던 Mina가/; // 예전 예시
-  const S = Object.assign({ raw: SAMPLE, kind: 'vine', people: {}, photos: {}, skip: [], names: [], edits: {}, time: true, gray: false, round: true, wide: 484 }, load());
+  const S = Object.assign({ raw: SAMPLE, kind: 'vine', people: {}, photos: {}, skip: [], names: [], edits: {}, time: true, gray: false, round: true, wide: 484, size: 100, align: 'both', unit: 'char' }, load());
   if (OLD.test(S.raw)) S.raw = SAMPLE;
   let items = [], shown = [], names = [], code = '', before = null, timer;
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
@@ -108,7 +108,7 @@
     // 뺀 말풍선에 달린 구분선은 바로 위 말풍선으로 옮긴다
     shown.forEach((m, i) => { if (!m.off || !m.rule) return; const q = shown.slice(0, i).reverse().find(x => x.type === 'msg' && !x.off); if (q && !q.rule && S.edits[q.key]?.rule === undefined) Object.assign(q, { rule: m.rule, ruleText: m.ruleText }); });
     shown = shown.filter(m => !m.off);
-    const P = Object.fromEntries(names.map(k => [k, { ...S.people[k], key: k, show: S.people[k].show.trim() || k }])), opt = { people: P, time: S.time, gray: S.gray, round: S.round };
+    const P = Object.fromEntries(names.map(k => [k, { ...S.people[k], key: k, show: S.people[k].show.trim() || k }])), opt = { people: P, time: S.time, gray: S.gray, round: S.round, size: S.size / 100, align: S.align, unit: S.unit };
     code = any ? LogDesign.render(S.kind, shown, opt) : '';
     paper.innerHTML = any ? '<style>[data-i]{cursor:pointer;-webkit-tap-highlight-color:transparent}[data-i]:focus-visible{outline:1px solid #0b0b0c;outline-offset:3px}[data-i].now{outline:1px dashed #0b0b0c;outline-offset:5px}@media(hover:hover){[data-i]:hover{opacity:.62}}</style>' + LogDesign.render(S.kind, shown, { ...opt, edit: true }) : '';
 $('#out').value = code; $('#copy').disabled = $('#shoot').disabled = !any; $('#empty').hidden = any; $('#stage').hidden = !any;
@@ -140,6 +140,14 @@ $('#out').value = code; $('#copy').disabled = $('#shoot').disabled = !any; $('#e
 
   $('#kinds').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; S.kind = b.dataset.k; kinds(); $(`[data-k="${S.kind}"]`).focus({ preventScroll: true }); say(''); if ($('#bubble').open) $('#bubble').close(); draw(); });
   [['#optTime', 'time'], ['#optGray', 'gray'], ['#optRound', 'round']].forEach(([s, k]) => { $(s).checked = S[k]; $(s).onchange = e => { S[k] = e.target.checked; draw(); }; });
+  // 글자 크기, 정렬, 줄바꿈 단위
+  const type = () => {
+    $('#sizeNow').textContent = S.size + '%'; $('#sizeDown').disabled = S.size <= 70; $('#sizeUp').disabled = S.size >= 160;
+    document.querySelectorAll('.type [data-v]').forEach(b => b.setAttribute('aria-pressed', S[b.parentNode.dataset.set] === b.dataset.v));
+  };
+  const resize = d => { S.size = Math.min(160, Math.max(70, S.size + d)); type(); draw(); };
+  $('#sizeDown').onclick = () => resize(-10); $('#sizeUp').onclick = () => resize(10);
+  $('.type').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { S[b.parentNode.dataset.set] = b.dataset.v; type(); draw(); } });
   const wide = () => document.querySelectorAll('.wide button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === S.wide));
   document.querySelectorAll('.wide button').forEach(b => { b.onclick = () => { S.wide = +b.dataset.w; wide(); draw(); }; });
 
@@ -220,6 +228,6 @@ $('#out').value = code; $('#copy').disabled = $('#shoot').disabled = !any; $('#e
     $('#picker').close(); before = { raw: S.raw, photos: old }; S.photos = keep; setRaw(out.join('\n'));
   };
 
-  $('#raw').value = S.raw; kinds(); wide(); all();
+  $('#raw').value = S.raw; kinds(); type(); wide(); all();
   fetch('vendor/Ballet-Regular.ttf').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { LogDesign.setFont(opentype.parse(b)); draw(); }).catch(() => say('필기체를 불러오지 못했어요. 새로고침해 주세요.'));
 }
