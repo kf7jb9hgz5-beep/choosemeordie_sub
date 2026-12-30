@@ -74,7 +74,9 @@ const LogDesign = (() => {
   // ── 글자: 크기(배율), 정렬(both 양쪽 / left / center), 줄바꿈 단위(char 글자 / word 단어). 디자인은 원래 크기와 마지막 줄의 정렬만 알려 준다
   let TYPE = { size: 1, align: 'both', unit: 'char' };
   const px = n => `${+(n * TYPE.size).toFixed(2)}px`;
-  const words = (n, last = 'left', balance = false) => `font-size:${typeof n === 'number' ? px(n) : n};` + (TYPE.align === 'both' ? `text-align:justify;text-align-last:${last};text-wrap:pretty;` : `text-align:${TYPE.align};text-wrap:${balance ? 'balance' : 'pretty'};`) + (TYPE.unit === 'char' ? 'word-break:normal;' : 'word-break:keep-all;');
+  // 글자: 줄을 끝까지 채우고 아무 글자에서나 끊는다. 단어: 띄어쓰기에서만 끊고 줄 길이를 고르게
+  const cut = (even = 'pretty') => TYPE.unit === 'char' ? 'text-wrap:wrap;word-break:break-all;' : `text-wrap:${even};word-break:keep-all;`;
+  const words = (n, last = 'left', balance = false) => `font-size:${typeof n === 'number' ? px(n) : n};` + (TYPE.align === 'both' ? `text-align:justify;text-align-last:${last};` : `text-align:${TYPE.align};`) + cut(TYPE.align !== 'both' && balance ? 'balance' : 'pretty');
 
   // 둥근 테두리 안에 글자가 다 들어가게 위아래 여백을 정한다. f 글자 크기, lh 줄 높이, x 옆 여백, W 말풍선이 가질 수 있는 폭(PC, 폰)
   const long = t => [...t].reduce((q, c) => q + (c.codePointAt(0) > 0x2e7f ? .9 : .52), 0); // 한 줄로 썼을 때의 길이(글자 크기의 몇 배)
@@ -86,7 +88,7 @@ const LogDesign = (() => {
   // 말풍선마다 정하는 것: cap 아래 작은 글씨, dash 점선, cut 줄 긋기. 미리보기에서는 눌러서 고칠 수 있게 번호를 단다
   const EDGE = m => `1px ${m.dash ? 'dashed' : 'solid'} ${INK}`;
   const fade = m => m.cut ? 'text-decoration:line-through;text-decoration-thickness:1px;color:#a3a5ad;' : '';
-  const after = (m, me, pad = 0) => m.cap ? el(`max-width:290px;box-sizing:border-box;padding:4px ${pad}px 0;margin-${me ? 'left' : 'right'}:auto;font-size:${px(11.5)};line-height:1.5;color:#9a9ca3;text-wrap:balance;text-align:${me ? 'right' : 'left'};`, text(m.cap)) : '';
+  const after = (m, me, pad = 0) => m.cap ? el(`max-width:290px;box-sizing:border-box;padding:4px ${pad}px 0;margin-${me ? 'left' : 'right'}:auto;font-size:${px(11.5)};line-height:1.5;color:#9a9ca3;${cut('balance')}text-align:${me ? 'right' : 'left'};`, text(m.cap)) : '';
   const at = m => m.i === undefined ? '' : `data-i="${m.i}" role="button" tabindex="0"`;
 
   // ── 구분선: 말풍선 아래에 놓는다(m.rule 모양, m.ruleText 글자)
