@@ -2,11 +2,13 @@
 //   [이름 | 23:24] 다음 줄에 내용      이름: 내용 / 이름 | 내용 / 이름 23:41: 내용
 //   [06:22 수정] 내용 → 바로 앞사람의 말풍선, '수정'은 말풍선 아래 작은 글씨
 //   # 글자 또는 날짜만 있는 줄 → 날짜, --- → 위 말풍선에 rule(구분선), [사진] → 사진 자리
+//   이름: 내용 / MMS / 오후 06시 03분 → 문자 내보내기. 뒤에 오는 시각이 앞 말풍선에 붙고 MMS 같은 표시는 버린다
 // 카카오톡 내보내기와 디스코드 복사도 읽는다. names에 적은 이름은 '이름 내용'처럼 띄어 쓰기만 해도 알아본다.
 // 결과: [{ type:'day', date, text } | { type:'msg', who, time, text, cap, photo, url, rule, ruleText }], 버린 줄 수는 .dropped
 const NOBODY = '이름 없음';
 const parseLog = (() => {
   const T = '(?:(오전|오후|AM|PM)\\s*)?(\\d{1,2}):(\\d{2})(?::\\d{2})?\\s*(AM|PM)?';
+  const TK = '(?:(오전|오후|AM|PM)\\s*)?(\\d{1,2})(?::|\\s*시\\s*)(\\d{1,2})\\s*분?(?::\\d{2}|\\s*\\d{1,2}\\s*초)?\\s*(AM|PM)?'; // 06시 03분도 읽는다
   const D = '(\\d{4})\\s*[년.\\-/]\\s*(\\d{1,2})\\s*[월.\\-/]\\s*(\\d{1,2})\\s*[일.]?';
   const DX = '(?:\\d{4}\\s*[년.\\-/]\\s*)?\\d{1,2}\\s*[월.\\-/]\\s*\\d{1,2}\\s*[일.]?(?:\\s*\\(?[일월화수목금토](?:요일)?\\)?)?\\s*,?\\s*';
   const SEP = '[|｜·•ㆍ/,@—–-]';
@@ -15,8 +17,12 @@ const parseLog = (() => {
     phone: new RegExp(`^${D}\\s*${T},\\s*(.+?)\\s:\\s?(.*)$`, 'i'),
     phoneDay: new RegExp(`^${D}\\s*${T}$`, 'i'),
     // [이름 | 23:24], [이름 | 23:24 | 읽음] / [23:24 | 이름]
-    head: new RegExp(`^[\\[【(<]\\s*([^\\]】]+?)\\s*${SEP}\\s*(?:${DX})?${T}\\s*(?:${SEP}?\\s*([^\\]】]*?))?\\s*[\\]】)>]\\s*[:：]?\\s*(.*)$`, 'i'),
-    headBack: new RegExp(`^[\\[【(<]\\s*(?:${DX})?${T}\\s*${SEP}\\s*([^\\]】]+?)\\s*[\\]】)>]\\s*[:：]?\\s*(.*)$`, 'i'),
+    head: new RegExp(`^[\\[【(<]\\s*([^\\]】]+?)\\s*${SEP}\\s*(?:${DX})?${TK}\\s*(?:${SEP}?\\s*([^\\]】]*?))?\\s*[\\]】)>]\\s*[:：]?\\s*(.*)$`, 'i'),
+    headBack: new RegExp(`^[\\[【(<]\\s*(?:${DX})?${TK}\\s*${SEP}\\s*([^\\]】]+?)\\s*[\\]】)>]\\s*[:：]?\\s*(.*)$`, 'i'),
+    // 문자 내보내기: 말 아래에 따로 적힌 종류와 시각
+    sort: /^(?:MMS|SMS|LMS|RCS|iMessage|문자(?:\s*메시지)?|멀티미디어\s*메시지|채팅\+?)$/i,
+    under: new RegExp(`^(?:${DX})?${TK}$`, 'i'),
+    say: /^([^:：]{1,24}?)\s*[:：]\s*(.*)$/,
     // [06:22 입력] 내용
     stamp: new RegExp(`^[\\[【(]\\s*(?:${DX})?${T}\\s*([^\\]】)]*?)\\s*[\\]】)]\\s*[:：]?\\s*(.*)$`, 'i'),
     alone: new RegExp(`^(.{1,24}?)\\s*(?:${SEP}\\s*)?[(\\[]?\\s*${T}\\s*[)\\]]?$`, 'i'),
@@ -36,7 +42,7 @@ const parseLog = (() => {
     url: /^https?:\/\/\S+\.(?:jpe?g|png|gif|webp)(?:\?\S*)?$/i,
     system: /님(?:이|을) (?:들어왔|나갔|초대했|내보냈)|^저장한 날짜|카카오톡 대화$/
   };
-  const clock = (a, h, m, b) => { h = +h; const p = (a || b || '').toUpperCase(); if (/오후|PM/.test(p) && h < 12) h += 12; if (/오전|AM/.test(p) && h === 12) h = 0; return String(h).padStart(2, '0') + ':' + m; };
+  const clock = (a, h, m, b) => { h = +h; const p = (a || b || '').toUpperCase(); if (/오후|PM/.test(p) && h < 12) h += 12; if (/오전|AM/.test(p) && h === 12) h = 0; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
   const named = n => n && !/[.?!…"“”「」]|https?$/.test(n) && !/^\d+$/.test(n) && !/^[-*#]/.test(n);
   const unquote = s => { const m = /^[“"「『](.*)[”"」』]$/s.exec(s.trim()); return m && !/[“”"「」]/.test(m[1]) ? m[1] : s; };
   // 마크다운 기호를 걷어낸다: 굵게, 기울임, 코드, 인용, 목록
@@ -52,9 +58,21 @@ const parseLog = (() => {
     const kind = src.some(l => R.pc.test(l.trim())) ? 'pc' : src.some(l => R.phone.test(l.trim())) ? 'phone' : 'free';
     const lines = kind === 'free' ? src.map(clean) : src.map(l => l.trim());
     const known = new Set(mine);
+    // 문자 내보내기: 'MMS'나 시각만 있는 줄이 말의 끝이다. 끝마다 그 말을 시작한 '이름: '을 찾아 둔다
+    const texts = new Set(mine), shut = l => R.sort.test(l) || R.under.test(l), said = l => { const m = R.say.exec(l); return m && isName(m[1]) && !m[2].startsWith('//') ? m : null; };
+    let sms = false;
+    if (kind === 'free' && !lines.some(l => R.head.test(l))) {
+      let from = 0;
+      lines.forEach((l, i) => {
+        if (R.day.test(l) || /^#/.test(l)) { from = i + 1; return; }
+        if (!shut(l)) { const q = i > from || !from ? null : said(l); if (q) texts.add(strip(q[1])); else if (!l && i === from) from = i + 1; return; } // 말이 끝난 바로 다음 줄의 이름
+        const part = lines.slice(from, i).filter(Boolean), m = part.length && (said(part[0]) || part.map(said).filter(Boolean).pop()); from = i + 1;
+        if (m) { texts.add(strip(m[1])); if (R.under.test(l) || R.under.test(lines.slice(i + 1).find(Boolean) || '')) sms = true; }
+      });
+    }
     lines.forEach(l => { const m = R.head.exec(l), b = !m && R.headBack.exec(l), n = m ? m[1] : b ? b[5] : ''; if (n && isName(n)) known.add(strip(n)); });
     const heads = known.size > mine.length; // [이름 | 시각]이 있는 로그에서는 처음 보는 '이름: ' 줄을 믿지 않는다
-    let last = null, today = '', open = false, gap = false, off = false;
+    let last = null, today = '', open = false, gap = false, off = false, block = [];
     const mark = m => { m.photo = R.photo.test(m.text) || R.url.test(m.text); m.url = R.url.test(m.text) ? m.text : ''; return m; };
     const day = (i, date, text) => { out.push({ type: 'day', date, text, line: i, end: i }); last = null; open = false; off = false; };
     const say = (i, who, time, text, cap = '') => {
@@ -76,6 +94,18 @@ const parseLog = (() => {
       // --- 또는 --- 며칠 뒤 ---: 바로 위 말풍선 아래의 구분선
       if ((m = /^[-─—=*]{3,}(?:\s*(.*?[^-─—=*\s])\s*[-─—=*]{3,})?$/.exec(s))) { const q = [...out].reverse().find(x => x.type === 'msg'); if (q) { q.rule = 'short'; q.ruleText = m[1] || q.ruleText || ''; } last = null; open = false; return; }
 
+      if (sms) {
+        if (shut(s)) { // 말의 끝. 시각은 그 말에서 나온 말풍선 모두에 붙인다
+          if ((m = R.under.exec(s))) { block.forEach(x => { x.time = x.time || clock(m[1], m[2], m[3], m[4]); }); }
+          block.forEach(x => { x.end = i; }); if (m) block = []; last = null; open = false; return;
+        }
+        if ((m = said(s)) && texts.has(strip(m[1]))) { say(i, m[1], '', m[2]); block = [last]; return; }
+        // 다음 끝이 나오기 전까지는 빈 줄이 있어도 같은 말이다
+        const next = lines.slice(i + 1).find(l => shut(l) || R.day.test(l) || texts.has(strip(said(l)?.[1] || ''))) || '';
+        if (!last || (fresh && !open && !shut(next))) { last = null; block = []; return drop(); }
+        if (!open && (last.photo || R.photo.test(s) || R.url.test(s))) { last = mark({ ...last, text: s, line: i, end: i }); out.push(last); block.push(last); return; }
+        return more(i, (fresh && !open ? '\n' : '') + s);
+      }
       if (kind !== 'free') {
         const turn = d => { if (today !== d.join()) { today = d.join(); day(i, d, ''); } };
         if (kind === 'pc') { if ((m = R.pc.exec(s))) return say(i, m[1], clock(m[2], m[3], m[4], m[5]), m[6]); }

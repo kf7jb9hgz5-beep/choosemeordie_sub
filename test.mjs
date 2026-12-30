@@ -17,4 +17,12 @@ assert.deepEqual(brief('Noah — 오늘 오후 11:41\n안녕\n둘째'), ['Noah 2
 assert.deepEqual(brief('[노아]\n안녕\n[B] 응\n노아: 해'), ['노아 안녕', 'B 응', '노아 해']);
 // 구분선
 assert.deepEqual(parse('---\nA: 하나\n\n---\n\nB: 둘\n--- 며칠 뒤 ---\nA: 셋\n***').map(x => [x.text, x.rule, x.ruleText]), [['하나', 'short', ''], ['둘', 'short', '며칠 뒤'], ['셋', undefined, '']]);
+// 문자 내보내기: 시각이 말 아래에 있다
+const sms = '2201년 04월 16일\nMINT-2: 18시 03분. 늦었네, 이안.\nMMS\n오후 06시 03분\n\nROOK-11: 지금 가고 있어요!!\n거의 다 왔어요\n\n참고: 계단이에요\nMMS\n오후 06시 04분\n\nMINT-2: [사진]\n이거 봐\nMMS\n오전 12시 5분\n\n그는 문을 열었다.\nROOK-11: 네\nMMS\n오전 12시 06분\n';
+assert.deepEqual(brief(sms), ['2201년 04월 16일', 'MINT-2 18:03 18시 03분. 늦었네, 이안.', 'ROOK-11 18:04 지금 가고 있어요!!\n거의 다 왔어요\n\n참고: 계단이에요', 'MINT-2 00:05 [사진]', 'MINT-2 00:05 이거 봐', 'ROOK-11 00:06 네']);
+assert.equal(parse(sms).dropped, 1);
+assert.deepEqual(brief('A: 하나\n오후 6:03\nB: 둘\n오후 6:04'), ['A 18:03 하나', 'B 18:04 둘']);
+assert.deepEqual(brief('A: 하나\nMMS\n\n오후 06시 03분\n\nB: 마지막은 시각이 없다'), ['A 18:03 하나', 'B 마지막은 시각이 없다']);
+assert.deepEqual(brief('[노아 | 오후 6시 3분]\n안녕'), ['노아 18:03 안녕']);
+assert.deepEqual(brief('노아: 안녕\n시계는 오후 6시 03분을 가리켰다.\n\n이안: 응'), ['노아 안녕', '노아 시계는 오후 6시 03분을 가리켰다.', '이안 응']);
 console.log('ok');
