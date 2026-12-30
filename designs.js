@@ -338,6 +338,33 @@ const LogDesign = (() => {
       return el('margin:0 0 24px;', el(`text-align:${me ? 'right' : 'left'};padding:0 16px 3px;`, script(g.p.show, 34)) + g.list.map((m, i) => el(`display:flex;align-items:center;gap:9px;${me ? 'flex-direction:row-reverse;' : ''}margin-top:${i ? 7 : 0}px;`,
         box(m, `flex:none;box-sizing:border-box;${edge(m, me)}` + (m.photo ? 'width:176px;padding:18px;' : `min-width:96px;min-height:56px;max-width:80%;padding:17px 26px;${words(15, 'center')}line-height:1.45;${me ? 'font-weight:500;' : ''}`)) + (m.stamp ? el(small + 'flex:none;', m.stamp, 'span') : '')) + after(m, me, 26)).join('')); });
   };
+  // 곡률을 적분해서 부드럽게 말리는 선을 만든다. S: [길이, 처음 곡률, 끝 곡률]…
+  const cur = (x, y, a, S, h = .7) => { const P = [[x, y]]; S.forEach(([L, k0, k1]) => { const n = Math.max(1, Math.round(L / h)), d = L / n; for (let i = 0; i < n; i++) { const k = k0 + (k1 - k0) * (i + .5) / n; a += k * d / 2; x += Math.cos(a) * d; y += Math.sin(a) * d; a += k * d / 2; P.push([x, y]); } }); P.a = a; return P; };
+  const pts = P => 'M' + P.filter((_, i) => i % 2 === 0 || i === P.length - 1).map(p => +p[0].toFixed(1) + ' ' + +p[1].toFixed(1)).join('L');
+  const dotAt = (p, r) => `<circle cx='${p[0].toFixed(1)}' cy='${p[1].toFixed(1)}' r='${r}' fill='${INK}' stroke='none'/>`;
+  const st = `fill='none' stroke='${INK}'`, mir = (w, s, on = true) => on ? `<g transform='translate(${w} 0) scale(-1 1)'>${s}</g>` : s;
+  const names = o => el('display:flex;justify-content:space-between;align-items:flex-end;padding:0 0 14px;', el('min-width:0;', o.list.filter(p => !p.me).map(p => script(p.show, 38)).join(' ')) + el('min-width:0;text-align:right;', o.list.filter(p => p.me).map(p => script(p.show, 38)).join(' ')));
+  const row = (me, inner, more = '') => el(`display:flex;align-items:center;gap:9px;${me ? 'flex-direction:row-reverse;' : ''}${more}`, inner);
+  const stampOf = m => m.stamp ? el(small + 'flex:none;', m.stamp, 'span') : '';
+
+  // ── 중괄호: 끝이 말린 { }가 말을 감싼다 (시안 37)
+  D.brace = (G, o) => {
+    const W = 26, c1 = cur(8.5, 26, -Math.PI / 2, [[8, 0, .04], [15, .05, .16], [20, .17, .55]]), top = `<path d='${pts(c1)}'/>${dotAt(c1[c1.length - 1], 1.2)}`;
+    const mid = `<path fill='#fff' stroke='none' d='M7 0h4v26H7z'/><path d='M8.500 0C8.500 8 8 12 1 13 8 14 8.500 18 8.500 26'/>`;
+    const side = right => { const g = s => mir(W, s, right), X = right ? W - 9 : 8; return el(`flex:none;width:${W}px;align-self:stretch;font-size:0;background:${uri(svg(W, 26, g(mid), st))} 0 50%/${W}px 26px no-repeat,${uri(svg(W, 26, g(top), st))} 0 0/${W}px 26px no-repeat,${uri(svg(W, 26, `<g transform='translate(0 26) scale(1 -1)'>${g(top)}</g>`, st))} 0 100%/${W}px 26px no-repeat,linear-gradient(${INK},${INK}) ${X}px 50%/1px calc(100% - 50px) no-repeat;`, blank, 'span'); };
+    const L = side(false), R = side(true);
+    return names(o) + flow(G, o, [6, 34], g => { const me = g.p.me;
+      return el('margin:0 0 28px;', tag(g, o, 'padding-left:26px;') + g.list.map((m, i) => row(me, el('flex:none;display:flex;align-items:center;max-width:84%;min-height:70px;', L + box(m, m.photo ? 'width:150px;padding:10px 0;' : `min-width:26px;padding:14px 6px;${m.dash ? `border:${EDGE(m)};border-width:1px 0;` : ''}${words(16.5, 'center')}line-height:1.45;letter-spacing:-.035em;${me ? 'font-weight:500;' : ''}${me ? `background:${dots(5, 1.15, '#dcdde1')};` : ''}`) + R) + stampOf(m), `margin-top:${i ? 10 : 0}px;`) + after(m, me, 26)).join('')); });
+  };
+
+  // ── 나비: 처음 말풍선 모서리에 나비가 앉아 있다 (시안 40)
+  D.butterfly = (G, o) => {
+    const w = `<path fill='#fff' d='M24 27C22 14 13 3 5 5-2 7-1 18 6 20.500 11 22 15 18 12.500 14.500 10.500 12 7 13 7 15.500'/><path fill='#fff' d='M24 27C17 27 9 29 7 35.500 5.500 41 11 44.500 15.500 42 19 39.500 17.500 35 14.500 35.500'/><path d='M24 26C23 17 20.500 10 15.500 5.500'/><circle cx='7' cy='15.800' r='1.200' fill='${INK}' stroke='none'/><circle cx='14.300' cy='36' r='1.100' fill='${INK}' stroke='none'/><circle cx='15.200' cy='5.200' r='1' fill='${INK}' stroke='none'/>`;
+    const fly = me => uri(svg(56, 54, `<g transform='rotate(${me ? -20 : 20} 28 27) translate(4 3)'>${w}${mir(48, w)}<path d='M24 24V42' stroke-width='1.600'/></g>`, st)), F = [fly(false), fly(true)];
+    return names(o) + flow(G, o, [10, 40], g => { const me = g.p.me;
+      return el('margin:0 0 34px;', tag(g, o, 'padding-left:14px;') + g.list.map((m, i) => row(me, el(`position:relative;flex:none;max-width:74%;${m.photo ? 'width:166px;' : ''}`, box(m, `box-sizing:border-box;border:${EDGE(m)};border-radius:22px;background:${me && !m.photo ? dots(5, 1.25) + ',' : ''}#fff;` + (m.photo ? 'padding:7px;' : `min-width:86px;padding:11px 20px;${words(15, 'center')}line-height:1.45;${me ? 'font-weight:500;' : ''}`), 'border-radius:15px;') + (i ? '' : el(`position:absolute;width:38px;height:37px;font-size:0;background:${F[+me]} center/contain no-repeat;top:-24px;${me ? 'left' : 'right'}:-15px;`, blank, 'span'))) + stampOf(m), `margin-top:${i ? 7 : 0}px;${i ? '' : `gap:26px;`}`) + after(m, me, 16)).join('')); });
+  };
+
   const WIDE = 266, line1 = m => Math.max(...m.text.split('\n').map(long)) * 15 * TYPE.size; // 짧은 말은 한 줄에 들어가게
   const size = m => Math.round(Math.min(WIDE, Math.max(84, line1(m) < 120 * TYPE.size ? line1(m) + 44 : 0, Math.sqrt([...m.text].length * 640) * TYPE.size + 34)));
 
