@@ -19,7 +19,6 @@
     ['', '없음', '<path d="M11 11l12 12M23 11L11 23" stroke="#a3a5ad"/>'],
     ['line', '긴 선', '<path d="M3 17h28"/>'],
     ['short', '짧은 선', '<path d="M11 17h12"/>'],
-    ['dash', '점선', '<path d="M3 17h28" stroke-dasharray="3 2.500"/>'],
     ['ring', '고리', '<path d="M2 17h6M26 17h6"/><ellipse cx="17" cy="17" rx="9" ry="6"/><ellipse cx="17" cy="17" rx="5.500" ry="3.200"/>'],
     ['tone', '망점', '<path stroke="#8b8d94" stroke-linecap="round" stroke-width="1.500" d="M6 17h.01M28 17h.01M10 14h.01M10 20h.01M24 14h.01M24 20h.01"/><path stroke="#8b8d94" stroke-linecap="round" stroke-width="2.700" d="M12 17h.01M22 17h.01M14.500 14h.01M14.500 20h.01M19.500 14h.01M19.500 20h.01"/><path stroke="#8b8d94" stroke-linecap="round" stroke-width="3.500" d="M17 17h.01"/>'],
     ['vine', '넝쿨', '<path d="M2 21h6c5 0 6.500-3 6.500-5.500 0-3-4-3-4-.4M32 21h-6c-5 0-6.500-3-6.500-5.500 0-3 4-3 4-.4"/><circle cx="17" cy="21" r="1.300"/>'],
@@ -54,6 +53,7 @@
   const S = Object.assign({ raw: SAMPLE, kind: 'vine', people: {}, photos: {}, skip: [], names: [], edits: {}, time: true, gray: false, round: true, wide: 484, size: 100, align: 'both', unit: 'char' }, load());
   if (OLD.test(S.raw)) S.raw = SAMPLE;
   let items = [], shown = [], names = [], code = '', before = null, timer;
+  Object.values(S.edits).forEach(e => { if (e.rule === 'dash') e.rule = 'line'; }); // 점선 구분선은 없앴다. 전에 골라 둔 것은 긴 선으로
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { try { localStorage.setItem(KEY, JSON.stringify({ ...S, photos: {} })); } catch {} } }
 

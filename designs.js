@@ -106,11 +106,10 @@ const LogDesign = (() => {
   })();
   function rule(m, top, bottom) {
     const s = (m.ruleText || '').trim(), a = RULE[m.rule], word = s && (canScript(s) ? script(s, 34) : el('font-size:12.5px;line-height:1.5;', text(s), 'span'));
-    const bar = (w, st = 'solid') => el(`display:block;flex:${w ? `none;width:${w}px` : '1'};height:0;border-top:1px ${st} ${INK};font-size:0;`, blank, 'span');
-    const st = m.rule === 'dash' ? 'dashed' : 'solid';
+    const bar = w => el(`display:block;flex:${w ? `none;width:${w}px` : '1'};height:0;border-top:1px solid ${INK};font-size:0;`, blank, 'span');
     const inner = a ? el(pic(a[0], a[1], a[2], 'max-width:100%;margin:0 auto;'), blank, 'span') + (s ? el('padding-top:9px;', word) : '')
       : m.rule === 'short' ? el('display:flex;justify-content:center;', bar(96)) + (s ? el('padding-top:11px;', word) : '')
-      : el('display:flex;align-items:center;gap:16px;', bar(0, st) + (s ? el('max-width:70%;', word, 'span') + bar(0, st) : ''));
+      : el('display:flex;align-items:center;gap:16px;', bar(0) + (s ? el('max-width:70%;', word, 'span') + bar(0) : ''));
     return el(`padding:${top}px 0 ${bottom}px;text-align:center;`, inner, 'div', at(m));
   }
 
